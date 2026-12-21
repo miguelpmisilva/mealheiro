@@ -31,6 +31,7 @@ function filtrar(movs: Movimento[], f: Filtro) {
 }
 
 export interface ResumoMes {
+  /** AAAA-MM, ou '' para todos os meses */
   mes: string;
   recebido: number;
   gasto: number; // positivo
@@ -39,8 +40,9 @@ export interface ResumoMes {
   top5: Movimento[];
 }
 
+/** Resumo de um mês (ou de todos os meses, com mes = ''). */
 export function resumoDoMes(movs: Movimento[], f: Filtro & { mes: string }, transfId: number): ResumoMes {
-  const doMes = filtrar(movs, f);
+  const doMes = filtrar(movs, { ...f, mes: f.mes || undefined });
   let recebido = 0;
   let gasto = 0;
   const porCategoria = new Map<number, number>();
@@ -89,4 +91,105 @@ export function evolucao(movs: Movimento[], contaId: number | undefined, transfI
     media.set(c, arredondar(total / Math.max(1, porMes.length)));
   }
   return { meses, porMes, media };
+}
+
+// ---------- Saldos reais das contas ----------
+
+const EPS = 0.005;
+/**
+ * Ordem real das linhas de uma conta: os extratos por ordem de datas e, dentro de cada um,
+ * a ordem das linhas. (A data guardada é a data-valor, que às vezes salta para o dia seguinte,
+ * por isso ordenar só por data pode trocar linhas e dar o saldo errado.)
+ */
+function ordemReal(daConta: Movimento[]) {
+  const inicioDe = new Map<number, string>();
+  for (const m of daConta) {
+    const i = inicioDe.get(m.importacaoId);
+    if (!i || m.data < i) inicioDe.set(m.importacaoId, m.data);
+  }
+  return [...daConta].sort(
+    (a, b) =>
+      inicioDe.get(a.importacaoId)!.localeCompare(inicioDe.get(b.importacaoId)!) ||
+      a.importacaoId - b.importacaoId ||
+      (a.id ?? 0) - (b.id ?? 0),
+  );
+}
+
+/**
+ * Dinheiro em cada conta segundo o extrato mais recente: o saldo da última linha.
+ * É o mesmo número que o banco mostra no fim desse extrato.
+ */
+export function saldoNasContas(movs: Movimento[], contaIds: number[]) {
+  return contaIds.map((contaId) => {
+    const linhas = ordemReal(movs.filter((m) => m.contaId === contaId && m.saldo !== undefined));
+    const ultimo = linhas[linhas.length - 1];
+    const ultimaData = linhas.map((m) => m.data).sort().pop();
+    return { contaId, saldo: ultimo?.saldo, data: ultimaData };
+  });
+}
+
+export interface VerificacaoExtrato {
+  importacaoId: number;
+  contaId: number;
+  /** Saldo antes do primeiro movimento e depois do último */
+  abertura?: number;
+  fecho?: number;
+  primeiraData?: string;
+  ultimaData?: string;
+  /** Linhas em que saldo anterior + valor ≠ saldo (o leitor do PDF falhou nesta linha) */
+  linhasQueNaoBatem: number;
+}
+
+/**
+ * Confere cada extrato importado: linha a linha, o saldo anterior mais o valor tem de dar o saldo.
+ * Depois confere a ligação entre extratos da mesma conta: a abertura de um tem de ser o fecho do anterior.
+ * Se alguma coisa não bater, falta um extrato, há movimentos repetidos ou o leitor leu mal uma linha.
+ */
+export function verificarExtratos(movs: Movimento[]) {
+  const porImportacao = new Map<number, Movimento[]>();
+  for (const m of movs) {
+    if (m.saldo === undefined) continue;
+    porImportacao.set(m.importacaoId, [...(porImportacao.get(m.importacaoId) ?? []), m]);
+  }
+  const extratos: VerificacaoExtrato[] = [...porImportacao].map(([importacaoId, lista]) => {
+    const linhas = [...lista].sort((a, b) => (a.id ?? 0) - (b.id ?? 0));
+    let linhasQueNaoBatem = 0;
+    for (let i = 1; i < linhas.length; i++) {
+      if (Math.abs(linhas[i - 1].saldo! + linhas[i].valor - linhas[i].saldo!) > EPS) linhasQueNaoBatem++;
+    }
+    const primeira = linhas[0];
+    const ultima = linhas[linhas.length - 1];
+    const datas = linhas.map((m) => m.data).sort();
+    return {
+      importacaoId,
+      contaId: primeira.contaId,
+      abertura: arredondar(primeira.saldo! - primeira.valor),
+      fecho: ultima.saldo,
+      primeiraData: datas[0],
+      ultimaData: datas[datas.length - 1],
+      linhasQueNaoBatem,
+    };
+  });
+  // Ligação entre extratos da mesma conta, por ordem de datas
+  const lacunas: Array<{ contaId: number; depoisDe: string; antesDe: string; diferenca: number }> = [];
+  const contas = new Set(extratos.map((e) => e.contaId));
+  for (const contaId of contas) {
+    const daConta = extratos.filter((e) => e.contaId === contaId).sort((a, b) => a.primeiraData!.localeCompare(b.primeiraData!));
+    for (let i = 1; i < daConta.length; i++) {
+      const diferenca = arredondar(daConta[i].abertura! - daConta[i - 1].fecho!);
+      if (Math.abs(diferenca) > EPS)
+        lacunas.push({ contaId, depoisDe: daConta[i - 1].ultimaData!, antesDe: daConta[i].primeiraData!, diferenca });
+    }
+  }
+  return { extratos, lacunas };
+}
+
+/**
+ * Explica a diferença entre "entrou − saiu" e o que mudou nas contas:
+ * o resto é dinheiro que foi para a poupança (negativo) ou veio de lá (positivo),
+ * mais transferências entre as tuas contas quando vês só uma conta.
+ */
+export function movidoParaPoupanca(movs: Movimento[], f: Filtro, resumo: ResumoMes) {
+  const total = filtrar(movs, { ...f, mes: f.mes || undefined }).reduce((s, m) => s + m.valor, 0);
+  return arredondar(total - resumo.saldo);
 }

@@ -1,15 +1,18 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { Banco } from '../domain/tipos';
 import { db } from '../db/baseDados';
 import { adivinharBanco, desfazerImportacao, guardarImportacao, lerFicheiro, type ResultadoImportacao } from '../importacao/importar';
 import { confirmarTransferencia, rejeitarTransferencia } from '../categorizacao/acoes';
-import { euro, useDados } from '../componentes/dados';
+import { dataNormal, euro, useDados } from '../componentes/dados';
+import { verificarExtratos } from '../resumos/calculos';
 
 const CHAVE_PISTAS = 'mealheiro.pistas';
 
 export function Importar() {
   const d = useDados();
+  const verificacao = useMemo(() => verificarExtratos(d.movimentos), [d.movimentos]);
+  const estadoDe = (importacaoId: number) => verificacao.extratos.find((e) => e.importacaoId === importacaoId);
   const importacoes = useLiveQuery(() => db.importacoes.orderBy('dataImportacao').reverse().toArray(), []) ?? [];
   const [ficheiros, setFicheiros] = useState<File[]>([]);
   const [banco, setBanco] = useState<Banco | ''>('');
@@ -111,12 +114,27 @@ export function Importar() {
 
       <div className="cartao">
         <h2>Importações</h2>
+        {verificacao.lacunas.map((l) => (
+          <p key={`${l.contaId}-${l.antesDe}`} className="aviso">
+            ⚠ {d.contas.find((c) => c.id === l.contaId)?.nome}: entre {dataNormal(l.depoisDe)} e {dataNormal(l.antesDe)} o saldo salta {euro(l.diferenca)}.
+            Provavelmente falta importar o extrato desse período.
+          </p>
+        ))}
         {importacoes.length === 0 ? <p className="vazio">Nenhuma importação ainda.</p> : (
           <table className="tabela-movel"><tbody>
             {importacoes.map((i) => (
               <tr key={i.id}>
                 <td>{new Date(i.dataImportacao).toLocaleString('pt-PT')}</td><td className="partir">{i.ficheiro}</td><td>{i.banco}</td>
                 <td className="num">{i.numMovimentos} mov.</td>
+                <td>
+                  {(() => {
+                    const e = estadoDe(i.id!);
+                    if (!e) return <span className="vazio">sem saldos para conferir</span>;
+                    return e.linhasQueNaoBatem
+                      ? <span className="negativo">⚠ {e.linhasQueNaoBatem} linhas não batem com o saldo</span>
+                      : <span className="positivo">✓ saldos batem</span>;
+                  })()}
+                </td>
                 <td><button onClick={() => desfazerImportacao(i.id!)}>Desfazer</button></td>
               </tr>
             ))}
