@@ -57,3 +57,20 @@ describe('meses incompletos', () => {
     expect(contasIncompletas(parada, '2026-11', [1, 2])).toEqual([]);
   });
 });
+
+describe('detalhe por comerciante', () => {
+  it('soma os gastos de cada loja e conta as vezes', async () => {
+    const { gastosPorComerciante } = await import('../src/resumos/calculos');
+    const movs = [
+      mov(1, '2026-11-02', -10, 0, { comerciante: 'Pingo Doce' }),
+      mov(1, '2026-11-03', -5.5, 0, { comerciante: 'Pingo Doce' }),
+      mov(1, '2026-11-04', -30, 0, { comerciante: 'Glovo', categoriaId: 4 }),
+      mov(1, '2026-11-05', 100, 0, { comerciante: 'Salário' }),
+    ];
+    expect(gastosPorComerciante(movs, { mes: '2026-11' }, 99)).toEqual([
+      { comerciante: 'Glovo', total: 30, vezes: 1 },
+      { comerciante: 'Pingo Doce', total: 15.5, vezes: 2 },
+    ]);
+    expect(gastosPorComerciante(movs, { mes: '', categoriaId: 4 }, 99)).toHaveLength(1);
+  });
+});

@@ -1,44 +1,49 @@
 import { useEffect, useState } from 'react';
-import { Resumo } from './ecras/Resumo';
+import { Inicio } from './ecras/Inicio';
 import { Evolucao } from './ecras/Evolucao';
 import { Movimentos } from './ecras/Movimentos';
-import { Importar } from './ecras/Importar';
-import { Definicoes } from './ecras/Definicoes';
-import { Icone } from './componentes/Icone';
+import { Categorias } from './ecras/Categorias';
+import { Mais } from './ecras/Mais';
+import { Icone, type NomeIcone } from './componentes/Icone';
 
 const ECRAS = {
-  resumo: { titulo: 'Resumo do mês', curto: 'Resumo', Componente: Resumo },
-  evolucao: { titulo: 'Evolução', curto: 'Evolução', Componente: Evolucao },
-  movimentos: { titulo: 'Movimentos', curto: 'Movimentos', Componente: Movimentos },
-  importar: { titulo: 'Importar extratos', curto: 'Importar', Componente: Importar },
-  definicoes: { titulo: 'Categorias e regras', curto: 'Ajustes', Componente: Definicoes },
-} as const;
+  inicio: { titulo: 'Início', icone: 'resumo' },
+  movimentos: { titulo: 'Movimentos', icone: 'movimentos' },
+  categorias: { titulo: 'Categorias', icone: 'categorias' },
+  evolucao: { titulo: 'Evolução', icone: 'evolucao' },
+  mais: { titulo: 'Mais', icone: 'mais' },
+} as const satisfies Record<string, { titulo: string; icone: NomeIcone }>;
 type Ecra = keyof typeof ECRAS;
 
-const ecraDoHash = (): Ecra => {
-  const h = location.hash.replace('#/', '') as Ecra;
-  return h in ECRAS ? h : 'resumo';
-};
+// Rotas antigas continuam a funcionar
+const ANTIGAS: Record<string, string> = { resumo: 'inicio', importar: 'mais', definicoes: 'mais' };
+
+function lerRota(): { ecra: Ecra; id?: number } {
+  const [nome, id] = location.hash.replace('#/', '').split('/');
+  if (nome === 'categoria' && id) return { ecra: 'categorias', id: Number(id) };
+  const e = (ANTIGAS[nome] ?? nome) as Ecra;
+  return { ecra: e in ECRAS ? e : 'inicio' };
+}
 
 export function App() {
-  const [ecra, setEcra] = useState<Ecra>(ecraDoHash);
+  const [rota, setRota] = useState(lerRota);
   useEffect(() => {
-    const f = () => setEcra(ecraDoHash());
+    const f = () => setRota(lerRota());
     addEventListener('hashchange', f);
     return () => removeEventListener('hashchange', f);
   }, []);
-  useEffect(() => { scrollTo(0, 0); }, [ecra]);
-  const { Componente, titulo } = ECRAS[ecra];
+  useEffect(() => { scrollTo(0, 0); }, [rota.ecra, rota.id]);
+
+  const titulo = rota.ecra === 'categorias' && rota.id !== undefined ? 'Categoria' : ECRAS[rota.ecra].titulo;
   return (
     <div className="app">
       <aside className="lateral">
         <div className="marca"><span className="porco">🐷</span> Mealheiro</div>
         <nav>
           {(Object.keys(ECRAS) as Ecra[]).map((k) => (
-            <a key={k} href={`#/${k}`} className={k === ecra ? 'ativo' : ''}>
-              <Icone nome={k} />
-              <span className="nome-longo">{ECRAS[k].titulo}</span>
-              <span className="nome-curto">{ECRAS[k].curto}</span>
+            <a key={k} href={`#/${k}`} className={k === rota.ecra ? 'ativo' : ''}>
+              <Icone nome={ECRAS[k].icone} />
+              <span>{ECRAS[k].titulo}</span>
             </a>
           ))}
         </nav>
@@ -50,7 +55,11 @@ export function App() {
           <h1>{titulo}</h1>
         </header>
         <main>
-          <Componente />
+          {rota.ecra === 'inicio' && <Inicio />}
+          {rota.ecra === 'movimentos' && <Movimentos />}
+          {rota.ecra === 'categorias' && <Categorias key={rota.id ?? 'lista'} id={rota.id} />}
+          {rota.ecra === 'evolucao' && <Evolucao />}
+          {rota.ecra === 'mais' && <Mais />}
         </main>
       </div>
     </div>

@@ -233,3 +233,46 @@ export function ultimoMesCompleto(movs: Movimento[], contaIds: number[]) {
   }
   return meses[meses.length - 1];
 }
+
+export interface GastoComerciante {
+  comerciante: string;
+  total: number; // positivo
+  vezes: number;
+}
+
+/** Onde gastas mais: soma os gastos por comerciante (opcionalmente só de uma categoria). */
+export function gastosPorComerciante(
+  movs: Movimento[],
+  f: Filtro & { categoriaId?: number },
+  transfId: number,
+): GastoComerciante[] {
+  const mapa = new Map<string, GastoComerciante>();
+  for (const m of filtrar(movs, { ...f, mes: f.mes || undefined })) {
+    for (const p of partesQueContam(m, transfId)) {
+      if (p.valor >= 0 || (f.categoriaId !== undefined && p.categoriaId !== f.categoriaId)) continue;
+      const nome = m.comerciante || m.descricao;
+      const atual = mapa.get(nome) ?? { comerciante: nome, total: 0, vezes: 0 };
+      atual.total += -p.valor;
+      atual.vezes += 1;
+      mapa.set(nome, atual);
+    }
+  }
+  return [...mapa.values()].map((g) => ({ ...g, total: arredondar(g.total) })).sort((a, b) => b.total - a.total);
+}
+
+/** Quantos movimentos contam em cada categoria no período. */
+export function contarPorCategoria(movs: Movimento[], f: Filtro, transfId: number) {
+  const conta = new Map<number, number>();
+  for (const m of filtrar(movs, { ...f, mes: f.mes || undefined }))
+    for (const p of partesQueContam(m, transfId)) conta.set(p.categoriaId, (conta.get(p.categoriaId) ?? 0) + 1);
+  return conta;
+}
+
+/** Entradas por categoria (rendimentos), positivo. */
+export function entradasPorCategoria(movs: Movimento[], f: Filtro, transfId: number) {
+  const mapa = new Map<number, number>();
+  for (const m of filtrar(movs, { ...f, mes: f.mes || undefined }))
+    for (const p of partesQueContam(m, transfId))
+      if (p.valor > 0 && m.tipo !== 'gasto') mapa.set(p.categoriaId, arredondar((mapa.get(p.categoriaId) ?? 0) + p.valor));
+  return mapa;
+}
