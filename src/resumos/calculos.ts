@@ -193,3 +193,38 @@ export function movidoParaPoupanca(movs: Movimento[], f: Filtro, resumo: ResumoM
   const total = filtrar(movs, { ...f, mes: f.mes || undefined }).reduce((s, m) => s + m.valor, 0);
   return arredondar(total - resumo.saldo);
 }
+
+/** Último dia de um mês AAAA-MM, como AAAA-MM-DD. */
+export function fimDoMes(mes: string) {
+  const [a, m] = mes.split('-').map(Number);
+  return `${mes}-${String(new Date(a, m, 0).getDate()).padStart(2, '0')}`;
+}
+
+/** Dias no fim do mês sem movimentos que ainda contam como "normal" (a data-valor e meses calmos). */
+const FOLGA_DIAS = 7;
+
+/**
+ * Contas cujos extratos não chegam ao fim do mês (ex.: ainda não há o extrato de dezembro).
+ * Só conta as contas que já tinham movimentos antes ou durante esse mês.
+ */
+export function contasIncompletas(movs: Movimento[], mes: string, contaIds: number[]) {
+  const ultimoDia = new Date(`${fimDoMes(mes)}T12:00:00Z`);
+  ultimoDia.setUTCDate(ultimoDia.getUTCDate() - FOLGA_DIAS);
+  const limite = ultimoDia.toISOString().slice(0, 10);
+  const fim = fimDoMes(mes);
+  return contaIds
+    .map((contaId) => {
+      const datas = movs.filter((m) => m.contaId === contaId).map((m) => m.data).sort();
+      return { contaId, primeira: datas[0], ultima: datas[datas.length - 1] };
+    })
+    .filter((c) => c.ultima && c.primeira <= fim && (c.ultima < limite || c.primeira > `${mes}-08`));
+}
+
+/** O último mês em que todas as contas estão completas (ou o último mês, se nenhum estiver). */
+export function ultimoMesCompleto(movs: Movimento[], contaIds: number[]) {
+  const meses = mesesComMovimentos(movs);
+  for (let i = meses.length - 1; i >= 0; i--) {
+    if (!contasIncompletas(movs, meses[i], contaIds).length) return meses[i];
+  }
+  return meses[meses.length - 1];
+}

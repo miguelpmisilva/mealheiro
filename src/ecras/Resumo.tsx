@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import {
   compararComAnterior,
+  contasIncompletas,
   mesAnterior,
   mesesComMovimentos,
   movidoParaPoupanca,
   resumoDoMes,
   saldoNasContas,
+  ultimoMesCompleto,
   verificarExtratos,
 } from '../resumos/calculos';
 import { dataCurta, dataNormal, euro, nomeMes, useDados, useTelemovel } from '../componentes/dados';
@@ -20,7 +22,10 @@ export function Resumo() {
   const meses = useMemo(() => mesesComMovimentos(d.movimentos), [d.movimentos]);
   const [escolha, setEscolha] = useState<string>();
   const [contaId, setContaId] = useState<number>();
-  useEffect(() => { if (!escolha && meses.length) setEscolha(meses[meses.length - 1]); }, [meses, escolha]);
+  // Abre no último mês completo: um mês sem o extrato de uma das contas dá números enganadores
+  useEffect(() => {
+    if (!escolha && meses.length) setEscolha(ultimoMesCompleto(d.movimentos, d.contas.map((c) => c.id!)));
+  }, [meses, escolha, d.movimentos, d.contas]);
   const verificacao = useMemo(() => verificarExtratos(d.movimentos), [d.movimentos]);
 
   if (!d.pronto) return null;
@@ -47,6 +52,7 @@ export function Resumo() {
   const totalContas = saldos.reduce((s, x) => s + x.saldo!, 0);
   const nomeConta = (id: number) => d.contas.find((c) => c.id === id)?.nome;
   const periodo = todos ? `de ${nomeMes(meses[0])} a ${nomeMes(meses[meses.length - 1])}` : `em ${nomeMes(mes)}`;
+  const incompletas = todos ? [] : contasIncompletas(d.movimentos, mes, contasVistas.map((c) => c.id!));
   const problemas =
     verificacao.extratos.filter((e) => e.linhasQueNaoBatem > 0).length + verificacao.lacunas.length;
 
@@ -59,6 +65,15 @@ export function Resumo() {
         </select>
         <SeletorConta contas={d.contas} valor={contaId} onChange={setContaId} />
       </div>
+      {incompletas.length > 0 && (
+        <div className="aviso">
+          ⚠ {nomeMes(mes)} está incompleto: só tenho movimentos{' '}
+          {incompletas.map((c, i) => (
+            <span key={c.contaId}>{i > 0 && ' e '}do {nomeConta(c.contaId)} de {dataNormal(c.primeira)} a {dataNormal(c.ultima)}</span>
+          ))}
+          . Os números deste mês não estão completos: faltam movimentos que não estão nos extratos importados.
+        </div>
+      )}
       {porRever > 0 && (
         <div className="aviso">
           Há {porRever} movimentos de transferência por confirmar. <a href="#/importar">Rever agora</a>
