@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { evolucao } from '../resumos/calculos';
-import { euro, mesCurto, nomeMes, useDados, useTelemovel } from '../componentes/dados';
+import { ESTILO_TOOLTIP, euro, mesCurto, nomeMes, useDados, useTelemovel } from '../componentes/dados';
 import { SeletorConta } from '../componentes/SeletorConta';
 
 export function Evolucao() {
@@ -26,10 +26,10 @@ export function Evolucao() {
         <h2>Entradas e saídas mês a mês</h2>
         <ResponsiveContainer width="100%" height={260}>
           <LineChart data={linhas} margin={{ left: 0, right: 8, top: 8 }}>
-            <CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="mes" tickFormatter={mesCurto} fontSize={12} /><YAxis width={telemovel ? 44 : 60} fontSize={12} tickFormatter={(v) => `${Math.round(Number(v))}`} />
-            <Tooltip formatter={(v) => euro(Number(v))} labelFormatter={(m) => nomeMes(String(m))} /><Legend wrapperStyle={{ fontSize: 12 }} />
-            <Line dataKey="Entradas" stroke="#059669" strokeWidth={2} />
-            <Line dataKey="Saídas" stroke="#dc2626" strokeWidth={2} />
+            <CartesianGrid stroke="#2c3430" vertical={false} /><XAxis dataKey="mes" tickFormatter={mesCurto} fontSize={12} stroke="#97a19c" tickLine={false} axisLine={false} /><YAxis width={telemovel ? 44 : 60} fontSize={12} stroke="#97a19c" tickLine={false} axisLine={false} tickFormatter={(v) => `${Math.round(Number(v))}`} />
+            <Tooltip {...ESTILO_TOOLTIP} formatter={(v) => euro(Number(v))} labelFormatter={(m) => nomeMes(String(m))} /><Legend wrapperStyle={{ fontSize: 12 }} />
+            <Line dataKey="Entradas" stroke="#9be15d" strokeWidth={3} dot={false} />
+            <Line dataKey="Saídas" stroke="#ff8a80" strokeWidth={3} dot={false} />
           </LineChart>
         </ResponsiveContainer>
       </div>
@@ -37,8 +37,8 @@ export function Evolucao() {
         <h2>Gastos por categoria ao longo dos meses</h2>
         <ResponsiveContainer width="100%" height={telemovel ? 360 : 320}>
           <BarChart data={barras} margin={{ left: 0, right: 8, top: 8 }}>
-            <CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="mes" tickFormatter={mesCurto} fontSize={12} /><YAxis width={telemovel ? 44 : 60} fontSize={12} tickFormatter={(v) => `${Math.round(Number(v))}`} />
-            <Tooltip formatter={(v) => euro(Number(v))} labelFormatter={(m) => nomeMes(String(m))} /><Legend wrapperStyle={{ fontSize: 12 }} />
+            <CartesianGrid stroke="#2c3430" vertical={false} /><XAxis dataKey="mes" tickFormatter={mesCurto} fontSize={12} stroke="#97a19c" tickLine={false} axisLine={false} /><YAxis width={telemovel ? 44 : 60} fontSize={12} stroke="#97a19c" tickLine={false} axisLine={false} tickFormatter={(v) => `${Math.round(Number(v))}`} />
+            <Tooltip {...ESTILO_TOOLTIP} formatter={(v) => euro(Number(v))} labelFormatter={(m) => nomeMes(String(m))} /><Legend wrapperStyle={{ fontSize: 12 }} />
             {categorias.map((id) => <Bar key={id} stackId={telemovel ? "gastos" : undefined} dataKey={d.categoria(id)?.nome ?? String(id)} fill={d.categoria(id)?.cor} />)}
           </BarChart>
         </ResponsiveContainer>

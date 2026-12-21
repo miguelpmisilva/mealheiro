@@ -11,7 +11,7 @@ import {
   ultimoMesCompleto,
   verificarExtratos,
 } from '../resumos/calculos';
-import { dataCurta, dataNormal, euro, nomeMes, useDados, useTelemovel } from '../componentes/dados';
+import { ESTILO_TOOLTIP, dataCurta, dataNormal, euro, nomeMes, useDados, useTelemovel } from '../componentes/dados';
 import { SeletorConta } from '../componentes/SeletorConta';
 
 const TODOS = 'todos';
@@ -79,6 +79,28 @@ export function Resumo() {
           Há {porRever} movimentos de transferência por confirmar. <a href="#/importar">Rever agora</a>
         </div>
       )}
+      <div className="cartao contas">
+        <div className="contas-topo">
+          <h2>Dinheiro nas contas</h2>
+          <span className="valor-contas">{euro(totalContas)}</span>
+        </div>
+        <div className="contas-lista">
+          {saldos.map((s) => (
+            <div key={s.contaId}><span>{nomeConta(s.contaId)}</span><strong>{euro(s.saldo!)}</strong><span className="vazio">extrato até {dataNormal(s.data!)}</span></div>
+          ))}
+        </div>
+        <p className="explicacao">
+          Saldo final do último extrato de cada conta, sem a poupança.
+        </p>
+        <p className={problemas ? 'negativo' : 'positivo'} style={{ margin: '8px 0 0', fontSize: 14 }}>
+          {problemas
+            ? <>⚠ Há extratos cujos saldos não batem. <a href="#/importar">Ver o quê</a></>
+            : verificacao.extratos.length === 1
+              ? '✓ Conferi o extrato linha a linha: os saldos batem certo.'
+              : `✓ Conferi ${verificacao.extratos.length} extratos linha a linha: os saldos batem todos certo.`}
+        </p>
+      </div>
+
       <div className="numeros">
         <div className="cartao numero"><div className="rotulo">Entrou</div><div className="valor positivo">{euro(atual.recebido)}</div></div>
         <div className="cartao numero"><div className="rotulo">Saiu</div><div className="valor negativo">{euro(atual.gasto)}</div></div>
@@ -96,29 +118,6 @@ export function Resumo() {
         </div>
       </div>
 
-      <div className="cartao contas">
-        <div className="contas-topo">
-          <h2>Dinheiro nas contas</h2>
-          <span className="valor-contas">{euro(totalContas)}</span>
-        </div>
-        <div className="contas-lista">
-          {saldos.map((s) => (
-            <div key={s.contaId}><span>{nomeConta(s.contaId)}</span><strong>{euro(s.saldo!)}</strong><span className="vazio">extrato até {dataNormal(s.data!)}</span></div>
-          ))}
-        </div>
-        <p className="explicacao">
-          É o saldo final do extrato mais recente de cada conta (sem a poupança). Não é o mesmo que "entrou − saiu",
-          que só mostra quanto entrou e saiu {periodo}.
-        </p>
-        <p className={problemas ? 'negativo' : 'positivo'} style={{ margin: '8px 0 0', fontSize: 14 }}>
-          {problemas
-            ? <>⚠ Há extratos cujos saldos não batem. <a href="#/importar">Ver o quê</a></>
-            : verificacao.extratos.length === 1
-              ? '✓ Conferi o extrato linha a linha: os saldos batem certo.'
-              : `✓ Conferi ${verificacao.extratos.length} extratos linha a linha: os saldos batem todos certo.`}
-        </p>
-      </div>
-
       <div className="grelha2">
         <div className="cartao">
           <h2>Gastos por categoria</h2>
@@ -127,7 +126,7 @@ export function Resumo() {
               <Pie data={fatias} dataKey="valor" nameKey="nome" paddingAngle={2} cornerRadius={6} stroke="none" innerRadius={telemovel ? 50 : 60} outerRadius={telemovel ? 85 : 100}>
                 {fatias.map((f) => <Cell key={f.nome} fill={f.cor} />)}
               </Pie>
-              <Tooltip formatter={(v) => euro(Number(v))} />
+              <Tooltip {...ESTILO_TOOLTIP} formatter={(v) => euro(Number(v))} />
             </PieChart>
           </ResponsiveContainer>
           <table><tbody>

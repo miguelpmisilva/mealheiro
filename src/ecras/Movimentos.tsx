@@ -3,9 +3,24 @@ import type { Movimento } from '../domain/tipos';
 import { apagarMovimentos, criarRegra, mudarCategoria, sugerirTextoRegra } from '../categorizacao/acoes';
 import { mesDe, mesesComMovimentos } from '../resumos/calculos';
 import { normalizarTexto } from '../importacao/normalizar';
-import { dataCurta, dataNormal, euro, nomeMes, useDados, useTelemovel } from '../componentes/dados';
+import { dataNormal, euro, nomeMes, useDados, useTelemovel } from '../componentes/dados';
 import { SeletorConta } from '../componentes/SeletorConta';
 import { EditorDivisao } from '../componentes/EditorDivisao';
+
+/** Agrupa por dia, do mais recente para o mais antigo (a lista já vem ordenada assim). */
+function porDia(movs: Movimento[]) {
+  const grupos = new Map<string, Movimento[]>();
+  for (const m of movs) grupos.set(m.data, [...(grupos.get(m.data) ?? []), m]);
+  return [...grupos];
+}
+/** "2026-12-02" → "quarta, 2 dez." (com o ano só se não for o ano corrente) */
+const nomeDia = (data: string) => {
+  const d = new Date(`${data}T12:00:00`);
+  const semana = d.toLocaleDateString('pt-PT', { weekday: 'long' }).replace('-feira', '');
+  const dia = d.toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' }).replace(' de ', ' ');
+  const ano = d.getFullYear() === new Date().getFullYear() ? '' : ` ${d.getFullYear()}`;
+  return `${semana}, ${dia}${ano}`;
+};
 
 export function Movimentos() {
   const d = useDados();
@@ -16,6 +31,7 @@ export function Movimentos() {
   const [contaId, setContaId] = useState<number>();
   const [minimo, setMinimo] = useState('');
   const [aDividir, setADividir] = useState<number>();
+  const [aberto, setAberto] = useState<number>();
   const [proposta, setProposta] = useState<{ texto: string; categoriaId: number }>();
 
   const meses = useMemo(() => mesesComMovimentos(d.movimentos), [d.movimentos]);
@@ -97,7 +113,7 @@ export function Movimentos() {
         </div>
       )}
 
-      <div className="cartao">
+      <div className={telemovel ? "lista-telemovel" : "cartao"}>
         <div className="cartao-topo">
           <h2>{lista.length} movimentos</h2>
           {(mes || pesquisa || categoriaId !== undefined || contaId !== undefined || minimo) && lista.length > 0 && (
@@ -109,24 +125,51 @@ export function Movimentos() {
           )}
         </div>
         {telemovel ? (
-          <ul className="lista-mov">
-            {lista.slice(0, 500).map((m) => (
-              <li key={m.id}>
-                <div className="linha-1">
-                  <span className="comerciante" title={m.descricao}>{m.comerciante}</span>
-                  <span className={`num ${m.valor < 0 ? 'negativo' : 'positivo'}`}>{euro(m.valor)}</span>
-                </div>
-                <div className="linha-2 vazio">
-                  {dataCurta(m.data)} · {conta(m.contaId)} {etiquetas(m)}
-                </div>
-                <div className="linha-3">
-                  {seletorCategoria(m)}
-                  {botaoDividir(m)}
-                </div>
-                {aDividir === m.id && editor(m)}
-              </li>
+          <div className="dias">
+            {porDia(lista.slice(0, 500)).map(([dia, doDia]) => (
+              <section className="dia" key={dia}>
+                <h3>{nomeDia(dia)}</h3>
+                <ul>
+                  {doDia.map((m) => {
+                    const cat = d.categoria(m.categoriaId);
+                    return (
+                      <li className={`mov ${aberto === m.id ? 'aberto' : ''}`} key={m.id}>
+                        <div className="topo" onClick={(e) => {
+                          if ((e.target as HTMLElement).closest('select')) return;
+                          setAberto(aberto === m.id ? undefined : m.id);
+                        }}>
+                          <span className="bola" style={{ background: `${cat?.cor ?? '#607d8b'}33` }}>{cat?.icone ?? '•'}</span>
+                          <div className="meio">
+                            <div className="nome" title={m.descricao}>{m.comerciante}</div>
+                            <div className="sub">
+                              {/* O seletor fica invisível por cima do nome: assim o iPhone não faz zoom e o texto fica pequeno */}
+                              <label className="cat">
+                                <span>{cat?.nome ?? 'Por categorizar'} ▾</span>
+                                <select value={m.categoriaId} onChange={(e) => aoMudar(m, Number(e.target.value))} aria-label="Mudar categoria">
+                                  {d.categorias.map((c) => <option key={c.id} value={c.id}>{c.icone} {c.nome}</option>)}
+                                </select>
+                              </label>
+                              {d.contas.length > 1 && <span>· {conta(m.contaId)}</span>}
+                            </div>
+                          </div>
+                          <span className={`valor-mov ${m.valor > 0 ? 'entrada' : ''}`}>{m.valor > 0 ? '+' : ''}{euro(m.valor)}</span>
+                        </div>
+                        {aberto === m.id && aDividir !== m.id && (
+                          <div className="detalhe-mov">
+                            <div className="vazio">{m.descricao}</div>
+                            <div>{etiquetas(m)}</div>
+                            {botaoDividir(m)}
+                          </div>
+                        )}
+                        {aberto !== m.id && (m.tipo === 'transferencia' || m.divisoes) && <div className="etiquetas-mov">{etiquetas(m)}</div>}
+                        {aDividir === m.id && editor(m)}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
             ))}
-          </ul>
+          </div>
         ) : (
           <table>
             <thead><tr><th>Data</th><th>Descrição</th><th>Conta</th><th>Categoria</th><th className="num">Valor</th><th></th></tr></thead>

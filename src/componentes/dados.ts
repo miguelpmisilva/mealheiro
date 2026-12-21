@@ -51,3 +51,11 @@ export function useTelemovel() {
   }, []);
   return estreito;
 }
+
+/** Aspeto das caixinhas dos gráficos no tema escuro. */
+export const ESTILO_TOOLTIP = {
+  contentStyle: { background: '#262d29', border: '1px solid #2c3430', borderRadius: 12, color: '#f1f4f2' },
+  itemStyle: { color: '#f1f4f2' },
+  labelStyle: { color: '#97a19c' },
+  cursor: { fill: 'rgba(255,255,255,.04)' },
+};
