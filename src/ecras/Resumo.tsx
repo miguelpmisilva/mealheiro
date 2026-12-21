@@ -52,7 +52,7 @@ export function Resumo() {
           <h2>Gastos por categoria</h2>
           <ResponsiveContainer width="100%" height={telemovel ? 200 : 260}>
             <PieChart>
-              <Pie data={fatias} dataKey="valor" nameKey="nome" innerRadius={telemovel ? 50 : 60} outerRadius={telemovel ? 85 : 100}>
+              <Pie data={fatias} dataKey="valor" nameKey="nome" paddingAngle={2} cornerRadius={6} stroke="none" innerRadius={telemovel ? 50 : 60} outerRadius={telemovel ? 85 : 100}>
                 {fatias.map((f) => <Cell key={f.nome} fill={f.cor} />)}
               </Pie>
               <Tooltip formatter={(v) => euro(Number(v))} />

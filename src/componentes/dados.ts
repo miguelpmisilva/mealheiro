@@ -32,10 +32,13 @@ export function useDados() {
 export const dataCurta = (data: string) =>
   new Date(`${data}T12:00:00`).toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' });
 
+/** "2026-11-26" → "26/11/2026" */
+export const dataNormal = (data: string) => `${data.slice(8, 10)}/${data.slice(5, 7)}/${data.slice(0, 4)}`;
+
 /** Mês curto para os eixos dos gráficos: "2026-11" → "nov." */
 export const mesCurto = (mes: string) => new Date(`${mes}-15`).toLocaleDateString('pt-PT', { month: 'short' });
 
-const CONSULTA_TELEMOVEL = '(max-width: 640px)';
+const CONSULTA_TELEMOVEL = '(max-width: 760px)';
 
 /** Verdadeiro quando o ecrã é estreito (telemóvel). Atualiza ao rodar o aparelho. */
 export function useTelemovel() {

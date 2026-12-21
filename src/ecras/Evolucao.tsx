@@ -28,8 +28,8 @@ export function Evolucao() {
           <LineChart data={linhas} margin={{ left: 0, right: 8, top: 8 }}>
             <CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="mes" tickFormatter={mesCurto} fontSize={12} /><YAxis width={telemovel ? 44 : 60} fontSize={12} tickFormatter={(v) => `${Math.round(Number(v))}`} />
             <Tooltip formatter={(v) => euro(Number(v))} labelFormatter={(m) => nomeMes(String(m))} /><Legend wrapperStyle={{ fontSize: 12 }} />
-            <Line dataKey="Entradas" stroke="#2e7d32" strokeWidth={2} />
-            <Line dataKey="Saídas" stroke="#c62828" strokeWidth={2} />
+            <Line dataKey="Entradas" stroke="#059669" strokeWidth={2} />
+            <Line dataKey="Saídas" stroke="#dc2626" strokeWidth={2} />
           </LineChart>
         </ResponsiveContainer>
       </div>

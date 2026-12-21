@@ -3,7 +3,7 @@ import type { Movimento } from '../domain/tipos';
 import { criarRegra, mudarCategoria, sugerirTextoRegra } from '../categorizacao/acoes';
 import { mesDe, mesesComMovimentos } from '../resumos/calculos';
 import { normalizarTexto } from '../importacao/normalizar';
-import { dataCurta, euro, nomeMes, useDados, useTelemovel } from '../componentes/dados';
+import { dataCurta, dataNormal, euro, nomeMes, useDados, useTelemovel } from '../componentes/dados';
 import { SeletorConta } from '../componentes/SeletorConta';
 import { EditorDivisao } from '../componentes/EditorDivisao';
 
@@ -125,7 +125,7 @@ export function Movimentos() {
               {lista.slice(0, 500).map((m) => (
                 <Fragment key={m.id}>
                 <tr>
-                  <td>{m.data}</td>
+                  <td className="sem-quebra vazio">{dataNormal(m.data)}</td>
                   <td title={m.descricao}>{m.comerciante} {etiquetas(m)}</td>
                   <td>{conta(m.contaId)}</td>
                   <td>{seletorCategoria(m)}</td>
