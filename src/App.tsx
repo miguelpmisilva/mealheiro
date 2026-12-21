@@ -5,10 +5,10 @@ import { Movimentos } from './ecras/Movimentos';
 import { ImportarERegras } from './ecras/ImportarERegras';
 
 const ECRAS = {
-  resumo: { titulo: 'Resumo do mês', Componente: Resumo },
-  evolucao: { titulo: 'Evolução', Componente: Evolucao },
-  movimentos: { titulo: 'Movimentos', Componente: Movimentos },
-  importar: { titulo: 'Importar e regras', Componente: ImportarERegras },
+  resumo: { titulo: 'Resumo do mês', curto: 'Resumo', icone: '📊', Componente: Resumo },
+  evolucao: { titulo: 'Evolução', curto: 'Evolução', icone: '📈', Componente: Evolucao },
+  movimentos: { titulo: 'Movimentos', curto: 'Movimentos', icone: '🧾', Componente: Movimentos },
+  importar: { titulo: 'Importar e regras', curto: 'Importar', icone: '📥', Componente: ImportarERegras },
 } as const;
 type Ecra = keyof typeof ECRAS;
 
@@ -24,22 +24,26 @@ export function App() {
     addEventListener('hashchange', f);
     return () => removeEventListener('hashchange', f);
   }, []);
-  const { Componente } = ECRAS[ecra];
+  useEffect(() => { scrollTo(0, 0); }, [ecra]);
+  const { Componente, titulo } = ECRAS[ecra];
   return (
     <div className="app">
       <header>
-        <h1>🐷 Mealheiro</h1>
-        <nav>
-          {(Object.keys(ECRAS) as Ecra[]).map((k) => (
-            <a key={k} href={`#/${k}`} className={k === ecra ? 'ativo' : ''}>
-              {ECRAS[k].titulo}
-            </a>
-          ))}
-        </nav>
+        <h1><span className="porco">🐷</span> Mealheiro</h1>
+        <span className="titulo-ecra">{titulo}</span>
       </header>
       <main>
         <Componente />
       </main>
+      <nav>
+        {(Object.keys(ECRAS) as Ecra[]).map((k) => (
+          <a key={k} href={`#/${k}`} className={k === ecra ? 'ativo' : ''}>
+            <span className="icone">{ECRAS[k].icone}</span>
+            <span className="nome-longo">{ECRAS[k].titulo}</span>
+            <span className="nome-curto">{ECRAS[k].curto}</span>
+          </a>
+        ))}
+      </nav>
     </div>
   );
 }

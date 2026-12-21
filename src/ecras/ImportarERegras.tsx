@@ -93,7 +93,7 @@ export function ImportarERegras() {
       {porRever.length > 0 && (
         <div className="cartao">
           <h2>Transferências por confirmar</h2>
-          <table><tbody>
+          <table className="tabela-movel"><tbody>
             {porRever.map((m) => {
               const par = d.movimentos.find((x) => x.id === m.parTransferenciaId);
               return (
@@ -114,10 +114,10 @@ export function ImportarERegras() {
       <div className="cartao">
         <h2>Importações</h2>
         {importacoes.length === 0 ? <p className="vazio">Nenhuma importação ainda.</p> : (
-          <table><tbody>
+          <table className="tabela-movel"><tbody>
             {importacoes.map((i) => (
               <tr key={i.id}>
-                <td>{new Date(i.dataImportacao).toLocaleString('pt-PT')}</td><td>{i.ficheiro}</td><td>{i.banco}</td>
+                <td>{new Date(i.dataImportacao).toLocaleString('pt-PT')}</td><td className="partir">{i.ficheiro}</td><td>{i.banco}</td>
                 <td className="num">{i.numMovimentos} mov.</td>
                 <td><button onClick={() => desfazerImportacao(i.id!)}>Desfazer</button></td>
               </tr>
@@ -167,7 +167,7 @@ export function ImportarERegras() {
 
       <div className="cartao">
         <h2>Cópia de segurança</h2>
-        <p className="vazio">Os dados ficam só neste browser, neste computador. Exporta de vez em quando para um ficheiro.</p>
+        <p className="vazio">Os dados ficam só neste aparelho (neste browser). Não passam sozinhos entre o telemóvel e o computador. Exporta de vez em quando para um ficheiro.</p>
         <div className="filtros">
           <button onClick={async () => {
             const url = URL.createObjectURL(await exportarCopia());

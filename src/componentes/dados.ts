@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/baseDados';
 import type { Categoria } from '../domain/tipos';
@@ -25,4 +26,25 @@ export function useDados() {
     transfId: sistema('transferencias-proprias'),
     porCategorizarId: sistema('por-categorizar'),
   };
+}
+
+/** "2026-11-26" → "26 nov." */
+export const dataCurta = (data: string) =>
+  new Date(`${data}T12:00:00`).toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' });
+
+/** Mês curto para os eixos dos gráficos: "2026-11" → "nov." */
+export const mesCurto = (mes: string) => new Date(`${mes}-15`).toLocaleDateString('pt-PT', { month: 'short' });
+
+const CONSULTA_TELEMOVEL = '(max-width: 640px)';
+
+/** Verdadeiro quando o ecrã é estreito (telemóvel). Atualiza ao rodar o aparelho. */
+export function useTelemovel() {
+  const [estreito, setEstreito] = useState(() => matchMedia(CONSULTA_TELEMOVEL).matches);
+  useEffect(() => {
+    const m = matchMedia(CONSULTA_TELEMOVEL);
+    const f = () => setEstreito(m.matches);
+    m.addEventListener('change', f);
+    return () => m.removeEventListener('change', f);
+  }, []);
+  return estreito;
 }

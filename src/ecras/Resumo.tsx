@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { compararComAnterior, mesAnterior, mesesComMovimentos, resumoDoMes } from '../resumos/calculos';
-import { euro, nomeMes, useDados } from '../componentes/dados';
+import { dataCurta, euro, nomeMes, useDados, useTelemovel } from '../componentes/dados';
 import { SeletorConta } from '../componentes/SeletorConta';
 
 export function Resumo() {
   const d = useDados();
+  const telemovel = useTelemovel();
   const meses = useMemo(() => mesesComMovimentos(d.movimentos), [d.movimentos]);
   const [mes, setMes] = useState<string>();
   const [contaId, setContaId] = useState<number>();
@@ -31,7 +32,7 @@ export function Resumo() {
   return (
     <>
       <div className="filtros">
-        <select value={mes} onChange={(e) => setMes(e.target.value)}>
+        <select className="seletor-mes" value={mes} onChange={(e) => setMes(e.target.value)}>
           {[...meses].reverse().map((m) => <option key={m} value={m}>{nomeMes(m)}</option>)}
         </select>
         <SeletorConta contas={d.contas} valor={contaId} onChange={setContaId} />
@@ -44,14 +45,14 @@ export function Resumo() {
       <div className="numeros">
         <div className="cartao numero"><div className="rotulo">Recebido</div><div className="valor positivo">{euro(atual.recebido)}</div></div>
         <div className="cartao numero"><div className="rotulo">Gasto</div><div className="valor negativo">{euro(atual.gasto)}</div></div>
-        <div className="cartao numero"><div className="rotulo">Saldo do mês</div><div className={`valor ${atual.saldo >= 0 ? 'positivo' : 'negativo'}`}>{euro(atual.saldo)}</div></div>
+        <div className="cartao numero saldo"><div className="rotulo">Saldo do mês</div><div className={`valor ${atual.saldo >= 0 ? 'positivo' : 'negativo'}`}>{euro(atual.saldo)}</div></div>
       </div>
       <div className="grelha2">
         <div className="cartao">
           <h2>Gastos por categoria</h2>
-          <ResponsiveContainer width="100%" height={260}>
+          <ResponsiveContainer width="100%" height={telemovel ? 200 : 260}>
             <PieChart>
-              <Pie data={fatias} dataKey="valor" nameKey="nome" innerRadius={60} outerRadius={100}>
+              <Pie data={fatias} dataKey="valor" nameKey="nome" innerRadius={telemovel ? 50 : 60} outerRadius={telemovel ? 85 : 100}>
                 {fatias.map((f) => <Cell key={f.nome} fill={f.cor} />)}
               </Pie>
               <Tooltip formatter={(v) => euro(Number(v))} />
@@ -67,7 +68,7 @@ export function Resumo() {
           <h2>Top 5 maiores gastos</h2>
           <table><tbody>
             {atual.top5.map((m) => (
-              <tr key={m.id}><td>{m.data.slice(8)}/{m.data.slice(5, 7)}</td><td>{m.comerciante}</td><td className="num">{euro(-m.valor)}</td></tr>
+              <tr key={m.id}><td className="vazio sem-quebra">{dataCurta(m.data)}</td><td>{m.comerciante}</td><td className="num">{euro(-m.valor)}</td></tr>
             ))}
           </tbody></table>
           <h2 style={{ marginTop: 20 }}>Face a {nomeMes(mesAnterior(mes))}</h2>
