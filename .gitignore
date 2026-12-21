@@ -1,0 +1,7 @@
+node_modules
+dist
+*.local
+*.tsbuildinfo
+# Nunca publicar extratos nem cópias de segurança
+*.pdf
+mealheiro-*.json
