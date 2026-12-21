@@ -46,11 +46,14 @@ describe('meses incompletos', () => {
   it('avisa quando falta o extrato de uma conta e abre no último mês completo', async () => {
     const { contasIncompletas, ultimoMesCompleto } = await import('../src/resumos/calculos');
     const movs = [
-      mov(1, '2026-10-05', -1, 0), mov(1, '2026-11-29', -1, 0),
-      mov(9, '2026-10-02', -1, 0, { contaId: 2 }), mov(9, '2026-12-07', -1, 0, { contaId: 2 }),
+      mov(1, '2026-10-05', -1, 9), mov(1, '2026-11-29', -1, 8),
+      mov(9, '2026-10-02', -1, 9, { contaId: 2 }), mov(9, '2026-12-07', -1, 8, { contaId: 2 }),
     ];
     expect(contasIncompletas(movs, '2026-11', [1, 2])).toEqual([]);
     expect(contasIncompletas(movs, '2026-12', [1, 2]).map((c) => c.contaId)).toEqual([1, 2]);
     expect(ultimoMesCompleto(movs, [1, 2])).toBe('2026-11');
+    // Uma conta que acabou a zero e parada não torna o mês incompleto
+    const parada = [...movs.slice(0, 2), mov(9, '2026-10-02', -1, 1, { contaId: 2 }), mov(9, '2026-11-05', -1, 0, { contaId: 2 })];
+    expect(contasIncompletas(parada, '2026-11', [1, 2])).toEqual([]);
   });
 });

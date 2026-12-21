@@ -214,10 +214,15 @@ export function contasIncompletas(movs: Movimento[], mes: string, contaIds: numb
   const fim = fimDoMes(mes);
   return contaIds
     .map((contaId) => {
-      const datas = movs.filter((m) => m.contaId === contaId).map((m) => m.data).sort();
-      return { contaId, primeira: datas[0], ultima: datas[datas.length - 1] };
+      const daConta = movs.filter((m) => m.contaId === contaId);
+      const datas = daConta.map((m) => m.data).sort();
+      // Uma conta que ficou a zero e sem mexer não esconde nada: é só uma conta parada
+      const linhas = ordemReal(daConta.filter((m) => m.saldo !== undefined));
+      const parada = linhas.length > 0 && Math.abs(linhas[linhas.length - 1].saldo!) < EPS;
+      return { contaId, primeira: datas[0], ultima: datas[datas.length - 1], parada };
     })
-    .filter((c) => c.ultima && c.primeira <= fim && (c.ultima < limite || c.primeira > `${mes}-08`));
+    .filter((c) => c.ultima && c.primeira <= fim && ((c.ultima < limite && !c.parada) || c.primeira > `${mes}-08`))
+    .map(({ contaId, primeira, ultima }) => ({ contaId, primeira, ultima }));
 }
 
 /** O último mês em que todas as contas estão completas (ou o último mês, se nenhum estiver). */

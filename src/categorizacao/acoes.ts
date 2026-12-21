@@ -63,3 +63,34 @@ export async function guardarDivisao(m: Movimento, divisoes: Divisao[]) {
 export async function desfazerDivisao(m: Movimento) {
   await db.movimentos.update(m.id!, { divisoes: undefined });
 }
+
+/**
+ * Apaga movimentos (ex.: um mês que ficou incompleto). Se um deles fazia par de transferência
+ * com um movimento que fica, esse volta a ser um movimento normal, por categorizar.
+ */
+export async function apagarMovimentos(ids: number[], porCategorizarId: number) {
+  const aApagar = new Set(ids);
+  await db.transaction('rw', db.movimentos, db.importacoes, async () => {
+    const movs = (await db.movimentos.bulkGet(ids)).filter((m): m is Movimento => !!m);
+    for (const m of movs) {
+      if (m.parTransferenciaId && !aApagar.has(m.parTransferenciaId)) {
+        const par = await db.movimentos.get(m.parTransferenciaId);
+        if (par)
+          await db.movimentos.update(par.id!, {
+            tipo: par.valor < 0 ? 'gasto' : 'rendimento',
+            categoriaId: porCategorizarId,
+            parTransferenciaId: undefined,
+            porRever: undefined,
+            divisoes: undefined,
+          });
+      }
+    }
+    await db.movimentos.bulkDelete(ids);
+    // Atualiza a contagem de cada importação; uma importação que fica vazia desaparece
+    for (const importacaoId of new Set(movs.map((m) => m.importacaoId))) {
+      const resta = await db.movimentos.where('importacaoId').equals(importacaoId).count();
+      if (resta) await db.importacoes.update(importacaoId, { numMovimentos: resta });
+      else await db.importacoes.delete(importacaoId);
+    }
+  });
+}

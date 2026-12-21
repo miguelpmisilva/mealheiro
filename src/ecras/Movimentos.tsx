@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState } from 'react';
 import type { Movimento } from '../domain/tipos';
-import { criarRegra, mudarCategoria, sugerirTextoRegra } from '../categorizacao/acoes';
+import { apagarMovimentos, criarRegra, mudarCategoria, sugerirTextoRegra } from '../categorizacao/acoes';
 import { mesDe, mesesComMovimentos } from '../resumos/calculos';
 import { normalizarTexto } from '../importacao/normalizar';
 import { dataCurta, dataNormal, euro, nomeMes, useDados, useTelemovel } from '../componentes/dados';
@@ -98,7 +98,16 @@ export function Movimentos() {
       )}
 
       <div className="cartao">
-        <h2>{lista.length} movimentos</h2>
+        <div className="cartao-topo">
+          <h2>{lista.length} movimentos</h2>
+          {(mes || pesquisa || categoriaId !== undefined || contaId !== undefined || minimo) && lista.length > 0 && (
+            <button className="perigo" onClick={async () => {
+              const qual = [mes && nomeMes(mes), contaId !== undefined && conta(contaId)].filter(Boolean).join(', ');
+              if (!confirm(`Apagar ${lista.length === 1 ? 'este movimento' : `estes ${lista.length} movimentos`}${qual ? ` (${qual})` : ''}? Não dá para desfazer, mas podes voltar a importá-los do extrato.`)) return;
+              await apagarMovimentos(lista.map((m) => m.id!), d.porCategorizarId);
+            }}>Apagar {lista.length === 1 ? 'este' : `estes ${lista.length}`}</button>
+          )}
+        </div>
         {telemovel ? (
           <ul className="lista-mov">
             {lista.slice(0, 500).map((m) => (
